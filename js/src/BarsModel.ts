@@ -259,16 +259,12 @@ export class BarsModel extends MarkModel {
           this.model_id + '_y'
         );
       } else {
-        const min = d3.min(this.mark_data, (c: any) => {
-          return d3.min(c.values, (val: any) => {
-            return val.yRef;
-          });
-        });
-        const max = d3.max(this.mark_data, (c: any) => {
-          return d3.max(c.values, (val: any) => {
-            return val.yRef;
-          });
-        });
+        const min = d3.min(this.mark_data, (group) =>
+          d3.min(group.values, (value) => value.y)
+        );
+        const max = d3.max(this.mark_data, (group) =>
+          d3.max(group.values, (value) => value.y)
+        );
         range_scale.computeAndSetDomain(
           [min, max, this.baseValue],
           this.model_id + '_y'
