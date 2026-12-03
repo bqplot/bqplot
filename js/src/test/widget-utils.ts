@@ -291,7 +291,12 @@ export async function create_figure_pie(manager, sizes, labels) {
   return { figure: figure, pie: await figure.mark_views.views[0] };
 }
 
-export async function create_figure_bars(manager, x, y) {
+export async function create_figure_bars(
+  manager,
+  x,
+  y,
+  { type = 'stacked', autoScaleY = false, base = 0 } = {}
+) {
   const layout = await create_model(
     manager,
     '@jupyter-widgets/base',
@@ -315,8 +320,7 @@ export async function create_figure_bars(manager, x, y) {
     'LinearScale',
     'scale_y',
     {
-      min: 0,
-      max: 3,
+      ...(autoScaleY ? {} : { min: 0, max: 3 }),
       allow_padding: false,
     }
   );
@@ -331,6 +335,8 @@ export async function create_figure_bars(manager, x, y) {
     scales: scales,
     x: x,
     y: y,
+    type,
+    base,
     color: color,
     size: size,
     opacity: opacity,

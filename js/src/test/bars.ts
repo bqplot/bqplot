@@ -131,6 +131,27 @@ describe('bars >', () => {
     expect(heights).to.deep.equal([h0, h0, h0, h3, h2, h4]);
   });
 
+  it('derives the grouped domain from individual values and the baseline', async function () {
+    const { bars } = await create_figure_bars(
+      this.manager,
+      [0, 1],
+      [
+        [-1, 4],
+        [3, 2],
+      ],
+      { type: 'grouped', autoScaleY: true, base: 5 }
+    );
+
+    expect(bars.model.getScales().y.domain).to.deep.equal([-1, 5]);
+    d3Timer.timerFlush();
+    const heights = bars.d3el
+      .selectAll('.bargroup rect.bar')
+      .nodes()
+      .map((el) => Number(el.getAttribute('height')));
+    expect(heights).to.have.lengthOf(4);
+    expect(heights.every((height) => height > 0)).to.equal(true);
+  });
+
   it('selected', async function () {
     const x = [0, 1, 2, 3, 5, 6];
     const y = [2, 3, 4, 5, 1, 2];
