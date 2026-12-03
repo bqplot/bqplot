@@ -8,6 +8,63 @@ describe('figure >', () => {
     this.manager = new DummyManager({ bqplot: bqplot });
   });
 
+  for (const { name, initiallyHidden } of [
+    {
+      name: 'returns a PNG requested before view creation',
+      initiallyHidden: false,
+    },
+    {
+      name: 'returns a pending PNG when a hidden view gains size',
+      initiallyHidden: true,
+    },
+  ]) {
+    it(name, async function () {
+      if (initiallyHidden) {
+        this.manager.el.style.display = 'none';
+      }
+      const values = {
+        dtype: 'float32',
+        value: new DataView(new Float32Array([0.5, 2.0]).buffer),
+      };
+      let receivePng: (buffer: ArrayBuffer) => void;
+      const response = new Promise<ArrayBuffer>((resolve) => {
+        receivePng = resolve;
+      });
+      const { figure } = await create_figure_scatter(
+        this.manager,
+        values,
+        values,
+        false,
+        false,
+        (model) => {
+          model.send = (message, _callbacks, buffers) => {
+            if (message.event === 'upload_png') {
+              receivePng(buffers[0]);
+            }
+          };
+          model.trigger('msg:custom', { type: 'upload_png', scale: 2 });
+        }
+      );
+
+      if (initiallyHidden) {
+        expect(figure.width).to.equal(0);
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => resolve())
+        );
+        this.manager.el.style.display = '';
+        figure.visible = true;
+        figure.relayoutImpl();
+        expect(figure.width).to.be.greaterThan(0);
+      }
+
+      const png = new DataView(await response);
+      expect(png.getUint32(0)).to.equal(0x89504e47);
+      expect(png.getUint32(4)).to.equal(0x0d0a1a0a);
+      expect(png.getUint32(16)).to.equal(figure.width * 2);
+      expect(png.getUint32(20)).to.equal(figure.height * 2);
+    });
+  }
+
   it('marks removed before created', async function () {
     const x = {
       dtype: 'float32',
