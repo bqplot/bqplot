@@ -449,7 +449,6 @@ export class Figure extends DOMWidgetView {
     // TODO: remove the save png event mechanism.
     this.model.on('save_png', this.save_png, this);
     this.model.on('save_svg', this.save_svg, this);
-    this.model.on('upload_png', this.upload_png, this);
     this.model.on('upload_svg', this.upload_svg, this);
 
     this.webGLCanvas.width = this.plotareaWidth;
@@ -541,6 +540,9 @@ export class Figure extends DOMWidgetView {
     });
 
     this.rendered = true;
+
+    this.listenTo(this.model, 'upload_png', this.schedulePngExport);
+    this.schedulePngExport();
   }
 
   set needsWebGLContext(value: boolean) {
@@ -947,13 +949,14 @@ export class Figure extends DOMWidgetView {
     }
     this.should_relayout = false;
 
+    const wasDrawable = this.hasDrawableSize;
     this.width = figureSize.width;
     this.height = figureSize.height;
     this.offsetX = figureSize.x;
     this.offsetY = figureSize.y;
 
     // we hide it when the plot area is too small
-    if (this.plotareaWidth < 1 || this.plotareaHeight < 1) {
+    if (!this.hasDrawableSize) {
       this.el.style.visibility = 'hidden';
       return; // no need to continue setting properties, which can only produce errors in the js console
     } else {
@@ -1030,6 +1033,9 @@ export class Figure extends DOMWidgetView {
 
     this.trigger('margin_updated');
     this.update_legend();
+    if (!wasDrawable) {
+      this.schedulePngExport();
+    }
   }
 
   update_legend() {
@@ -1194,6 +1200,7 @@ export class Figure extends DOMWidgetView {
   }
 
   remove() {
+    cancelAnimationFrame(this.pngExportFrame);
     if (this.mark_views !== undefined && this.mark_views !== null) {
       this.mark_views.remove();
     }
@@ -1377,6 +1384,32 @@ export class Figure extends DOMWidgetView {
       image.src =
         'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(xml)));
     });
+  }
+
+  private get hasDrawableSize(): boolean {
+    return this.plotareaWidth >= 1 && this.plotareaHeight >= 1;
+  }
+
+  private schedulePngExport() {
+    if (this.pngExportFrame === undefined) {
+      // Marks can schedule their SVG updates for the next frame.
+      this.pngExportFrame = requestAnimationFrame(() => {
+        this.pngExportFrame = undefined;
+        this.sendPendingPng();
+      });
+    }
+  }
+
+  private sendPendingPng() {
+    // A hidden view may share the model with a view that can render the PNG.
+    if (!this.hasDrawableSize) {
+      return;
+    }
+    const model = this.model as FigureModel;
+    const request = model.takePendingPngExport();
+    if (request) {
+      void this.upload_png(model, request.scale);
+    }
   }
 
   async upload_png(model, scale) {
@@ -1606,6 +1639,7 @@ export class Figure extends DOMWidgetView {
 
   private dummyNodes: Dict<any> = {};
 
+  private pngExportFrame?: number;
   private relayoutRequested = false;
 
   private should_relayout = false;

@@ -19,6 +19,8 @@ import { Interaction } from './Interaction';
 import { PanZoomModel } from './PanZoomModel';
 import * as _ from 'underscore';
 export class FigureModel extends widgets.DOMWidgetModel {
+  private pendingPngExport?: { scale: number | null };
+
   defaults() {
     return {
       ...widgets.DOMWidgetModel.prototype.defaults(),
@@ -71,10 +73,17 @@ export class FigureModel extends widgets.DOMWidgetModel {
     } else if (msg.type === 'save_svg') {
       this.trigger('save_svg', msg.filename);
     } else if (msg.type === 'upload_png') {
+      this.pendingPngExport = { scale: msg.scale };
       this.trigger('upload_png', this, msg.scale);
     } else if (msg.type === 'upload_svg') {
       this.trigger('upload_svg', this, msg.scale);
     }
+  }
+
+  takePendingPngExport() {
+    const request = this.pendingPngExport;
+    this.pendingPngExport = undefined;
+    return request;
   }
 
   save_png() {

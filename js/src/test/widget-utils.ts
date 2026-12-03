@@ -63,7 +63,8 @@ export async function create_figure_scatter(
   x,
   y,
   log = false,
-  autoLayout = false
+  autoLayout = false,
+  beforeView?: (model) => void
 ) {
   const layout = await create_model(
     manager,
@@ -157,6 +158,7 @@ export async function create_figure_scatter(
     console.error('error', e);
   }
 
+  beforeView?.(figureModel);
   const figure = await create_view(manager, figureModel);
   await manager.display_view(undefined, figure);
   return { figure: figure, scatter: await figure.mark_views.views[0] };
