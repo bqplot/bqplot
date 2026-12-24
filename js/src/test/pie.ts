@@ -146,6 +146,22 @@ describe('pie >', () => {
     expect(parseFloat(labelElts[4].style.opacity)).to.equal(1);
   });
 
+  it('preserves the initial selection after drawing the slices', async function () {
+    const { pie } = await create_figure_pie(this.manager, [1, 4, 2], [], {
+      selected: [0, 2],
+      selected_style: { stroke: 'white' },
+      unselected_style: { opacity: 0.2 },
+      sort: true,
+    });
+
+    d3Timer.timerFlush();
+
+    const slices = pie.d3el.selectAll('.slice').nodes();
+    expect(slices[0].style.stroke).to.equal('white');
+    expect(slices[1].style.opacity).to.equal('0.2');
+    expect(slices[2].style.stroke).to.equal('white');
+  });
+
   it('update selected', async function () {
     const sizes = {
       dtype: 'float32',

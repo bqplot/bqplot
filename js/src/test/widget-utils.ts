@@ -236,7 +236,7 @@ export async function create_figure_lines(manager, x, y, default_scales = {}) {
   return { figure: figure, lines: await figure.mark_views.views[0] };
 }
 
-export async function create_figure_pie(manager, sizes, labels) {
+export async function create_figure_pie(manager, sizes, labels, options = {}) {
   const layout = await create_model(
     manager,
     '@jupyter-widgets/base',
@@ -264,6 +264,7 @@ export async function create_figure_pie(manager, sizes, labels) {
   );
 
   const pieModel = await create_model_bqplot(manager, 'Pie', 'pie1', {
+    ...options,
     sizes: sizes,
     labels: labels,
     visible: true,
