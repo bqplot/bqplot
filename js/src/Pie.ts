@@ -316,8 +316,6 @@ export class Pie extends Mark {
       .selectAll('.slice')
       .data(this.d3Pie(this.model.mark_data));
 
-    const stroke = this.model.get('stroke');
-
     slices
       .enter()
       .append('path')
@@ -331,9 +329,6 @@ export class Pie extends Mark {
       .merge(slices)
       .transition('draw')
       .duration(animation_duration)
-      .style('fill', (d, i) => that.get_mark_color(d.data, i))
-      .style('stroke', stroke)
-      .style('opacity', (d, i) => that.get_mark_opacity(d.data, i))
       .attrTween('d', function (d) {
         const interpolate = d3.interpolate(this._current, d);
         this._current = d;
